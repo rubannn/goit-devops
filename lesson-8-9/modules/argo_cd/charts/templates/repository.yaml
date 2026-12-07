@@ -1,0 +1,14 @@
+{{- if .Values.repoCredentials.username }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.appName }}-repo-creds
+  namespace: {{ .Release.Namespace }}
+  labels:
+    argocd.argoproj.io/secret-type: repository
+type: Opaque
+stringData:
+  url: {{ .Values.repoURL }}
+  username: {{ .Values.repoCredentials.username }}
+  password: {{ .Values.repoCredentials.password }}
+{{- end }}
