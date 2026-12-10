@@ -1,6 +1,6 @@
-# Уроки 8-9: CI/CD з Jenkins, Argo CD, Helm і Terraform
+# CI/CD з Jenkins, Argo CD, Helm і Terraform
 
-Повний CI/CD-процес для Django-застосунку (з теми 4) на EKS-кластері з теми 7:
+Повний CI/CD-процес для Django-застосунку на EKS-кластері:
 Jenkins (Kubernetes-агенти + Kaniko) збирає образ, пушить його в ECR, оновлює тег у
 Helm chart і пушить зміну в `main`; Argo CD відстежує цей Git-репозиторій і автоматично
 синхронізує застосунок у кластері.
@@ -27,8 +27,8 @@ Developer → git push (app source) ──► Jenkins pipeline (Jenkinsfile)
 
 ## Структура
 
-- `bootstrap/` — окремий проєкт (локальний стан) для S3/DynamoDB backend, як у темі 7.
-- `modules/s3-backend/`, `modules/vpc/`, `modules/ecr/` — без змін відносно теми 7.
+- `bootstrap/` — окремий проєкт (локальний стан) для S3/DynamoDB backend.
+- `modules/s3-backend/`, `modules/vpc/`, `modules/ecr/` — базові модулі інфраструктури.
 - `modules/eks/` — кластер EKS; додано `aws_ebs_csi_driver.tf` (OIDC provider + EBS CSI
   addon через IRSA), потрібний для `PersistentVolumeClaim` Jenkins-контролера.
 - `modules/jenkins/` — `helm_release` чарта `jenkinsci/jenkins` (репозиторій
@@ -43,7 +43,7 @@ Developer → git push (app source) ──► Jenkins pipeline (Jenkinsfile)
   Argo CD `Application` (`templates/application.yaml`, `syncPolicy.automated` з
   `prune`+`selfHeal`) і, за потреби, `Secret` типу `repository`
   (`templates/repository.yaml`) для приватного Git-репозиторію.
-- `charts/django-app/` — Helm chart застосунку (як у темі 7): `Deployment`,
+- `charts/django-app/` — Helm chart застосунку: `Deployment`,
   `Service`, `HPA`, `ConfigMap`. Саме його `values.yaml` → `image.tag` оновлює Jenkins
   і за ним стежить Argo CD `Application`.
 - `Jenkinsfile` — pipeline: Kubernetes-агент з контейнерами `git-aws` (checkout,
@@ -70,7 +70,7 @@ cp terraform.tfvars.example terraform.tfvars
 
 `terraform.tfvars` потрапляє в `.gitignore` — не комітьте його.
 
-## Як застосувати Terraform
+## Застосування Terraform
 
 1. Backend (один раз):
 
@@ -102,7 +102,7 @@ cp terraform.tfvars.example terraform.tfvars
    kubectl get nodes
    ```
 
-## Як перевірити Jenkins job
+## Перевірка Jenkins job
 
 1. Знайдіть адресу UI (сервіс `jenkins` типу `LoadBalancer` у namespace з
    `terraform output jenkins_namespace`):
@@ -128,7 +128,7 @@ cp terraform.tfvars.example terraform.tfvars
    → update chart & push. Успішний build означає новий тег у ECR і новий комміт у
    `charts/django-app/values.yaml` на `main`.
 
-## Як побачити результат в Argo CD
+## Перегляд результату в Argo CD
 
 1. Адреса UI — сервіс `argocd-server` типу `LoadBalancer` у namespace з
    `terraform output argocd_namespace`:
