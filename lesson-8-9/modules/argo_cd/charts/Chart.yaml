@@ -1,0 +1,6 @@
+apiVersion: v2
+name: argocd-apps
+description: Argo CD Application (and optional Repository secret) for the django-app Helm chart
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

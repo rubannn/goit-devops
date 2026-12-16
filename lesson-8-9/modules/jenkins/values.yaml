@@ -1,0 +1,37 @@
+controller:
+  admin:
+    username: "${admin_user}"
+  serviceType: "${service_type}"
+  installPlugins:
+    - kubernetes:4231.v1ea_19d2dcb_1a_
+    - workflow-aggregator:600.vb_57cdd26fdd7
+    - git:5.2.1
+    - git-client:4.5.0
+    - credentials-binding:657.v2b_19db_7c6ab_a_
+    - kaniko:1.4
+    - docker-workflow:580.vc0c340686b_54
+    - configuration-as-code:1763.v092b_8980a_f5e
+    - pipeline-utility-steps:2.17.0
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+    limits:
+      cpu: "1"
+      memory: "2Gi"
+
+agent:
+  # Static JNLP agent pool is disabled: build pods (Kaniko + Git) are provisioned
+  # on demand by the Kubernetes plugin via podTemplate definitions in the Jenkinsfile.
+  enabled: false
+
+persistence:
+  enabled: true
+  size: "8Gi"
+
+rbac:
+  create: true
+
+serviceAccount:
+  create: true
+  name: jenkins

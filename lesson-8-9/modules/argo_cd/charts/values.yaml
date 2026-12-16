@@ -1,0 +1,12 @@
+# Список applications і repositories, якими керує цей чарт (app-of-apps).
+appName: "django-app"
+repoURL: ""
+targetRevision: "main"
+chartPath: "charts/django-app"
+destinationNamespace: "default"
+
+# Git-креденшели для приватного repoURL. Залиште username порожнім для
+# публічного репозиторію — Secret тоді не створюється.
+repoCredentials:
+  username: ""
+  password: ""

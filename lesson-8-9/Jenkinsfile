@@ -1,0 +1,140 @@
+// Jenkins pipeline: build the Django image, push it to ECR, bump the tag in the
+// django-app Helm chart and push that change to main. Argo CD (syncPolicy.automated)
+// then picks up the Git change and reconciles the cluster.
+//
+// Runs on a Kubernetes agent (Kubernetes plugin): a build pod with a "git-aws"
+// container (checkout + ECR login + chart update/push) and a "kaniko" container
+// (Dockerfile build, no Docker daemon required).
+
+def IMAGE_TAG = ''
+
+pipeline {
+    agent {
+        kubernetes {
+            namespace 'jenkins'
+            yaml """
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - name: git-aws
+      image: amazon/aws-cli:2.17.0
+      command: ['cat']
+      tty: true
+      volumeMounts:
+        - name: workspace-vol
+          mountPath: /home/jenkins/agent
+        - name: docker-config
+          mountPath: /kaniko/.docker
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:debug
+      command: ['/busybox/cat']
+      tty: true
+      volumeMounts:
+        - name: workspace-vol
+          mountPath: /home/jenkins/agent
+        - name: docker-config
+          mountPath: /kaniko/.docker
+  volumes:
+    - name: docker-config
+      emptyDir: {}
+"""
+        }
+    }
+
+    parameters {
+        string(name: 'APP_REPO_URL', defaultValue: 'https://github.com/<user>/goit-devops.git', description: 'Repo with the Django app source (lesson-4) and its Dockerfile')
+        string(name: 'APP_REPO_BRANCH', defaultValue: 'lesson-4', description: 'Branch/tag of the Django app source to build')
+        string(name: 'APP_CONTEXT_DIR', defaultValue: 'lesson-4', description: 'Subdirectory of APP_REPO_URL that contains the Dockerfile')
+        string(name: 'HELM_REPO_URL', defaultValue: 'https://github.com/<user>/goit-devops.git', description: 'Repo with the django-app Helm chart that Argo CD watches')
+        string(name: 'HELM_REPO_BRANCH', defaultValue: 'main', description: 'Branch Argo CD tracks')
+        string(name: 'HELM_CHART_PATH', defaultValue: 'lesson-8-9/charts/django-app', description: 'Path to values.yaml inside HELM_REPO_URL')
+    }
+
+    environment {
+        AWS_REGION          = 'us-east-1'
+        ECR_REPOSITORY_URL  = credentials('ecr-repository-url')     // e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/devops-rnn-ecr-lesson8-9
+        GIT_CREDENTIALS_ID  = 'github-credentials'                   // Jenkins "Username with password" / PAT credential
+        AWS_CREDENTIALS_ID  = 'aws-ecr-credentials'                  // Jenkins AWS credential (access key + secret)
+    }
+
+    stages {
+        stage('Checkout app source') {
+            steps {
+                container('git-aws') {
+                    dir('app') {
+                        git branch: params.APP_REPO_BRANCH, url: params.APP_REPO_URL
+                    }
+                    script {
+                        IMAGE_TAG = sh(script: "cd app && git rev-parse --short HEAD", returnStdout: true).trim()
+                        env.IMAGE_TAG = "${IMAGE_TAG}-${env.BUILD_NUMBER}"
+                    }
+                }
+            }
+        }
+
+        stage('Login to ECR (build Kaniko docker config)') {
+            steps {
+                container('git-aws') {
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: "${AWS_CREDENTIALS_ID}"]]) {
+                        sh '''
+                            set -e
+                            TOKEN=$(aws ecr get-login-password --region "$AWS_REGION")
+                            AUTH=$(printf "AWS:%s" "$TOKEN" | base64 -w0)
+                            REGISTRY=$(echo "$ECR_REPOSITORY_URL" | cut -d/ -f1)
+                            cat > /kaniko/.docker/config.json <<EOF
+{
+  "auths": {
+    "$REGISTRY": { "auth": "$AUTH" }
+  }
+}
+EOF
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Build & push image (Kaniko)') {
+            steps {
+                container('kaniko') {
+                    sh """
+                        /kaniko/executor \
+                          --context=dir:///home/jenkins/agent/app/${params.APP_CONTEXT_DIR} \
+                          --dockerfile=Dockerfile \
+                          --destination=${ECR_REPOSITORY_URL}:${env.IMAGE_TAG} \
+                          --destination=${ECR_REPOSITORY_URL}:latest
+                    """
+                }
+            }
+        }
+
+        stage('Update Helm chart tag & push to main') {
+            steps {
+                container('git-aws') {
+                    withCredentials([usernamePassword(credentialsId: "${GIT_CREDENTIALS_ID}", usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
+                        sh '''
+                            set -e
+                            yum install -y git >/dev/null 2>&1 || true
+                            rm -rf helm-repo
+                            AUTH_URL=$(echo "$HELM_REPO_URL" | sed "s#https://#https://$GIT_USER:$GIT_TOKEN@#")
+                            git clone --branch "$HELM_REPO_BRANCH" "$AUTH_URL" helm-repo
+                            cd helm-repo/$HELM_CHART_PATH
+                            sed -i "s/^  tag: .*/  tag: \\"$IMAGE_TAG\\"/" values.yaml
+                            git config user.email "jenkins@ci.local"
+                            git config user.name "jenkins-ci"
+                            git commit -am "ci: bump django-app image tag to $IMAGE_TAG [skip ci]"
+                            git push origin "$HELM_REPO_BRANCH"
+                        '''
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Pushed ${ECR_REPOSITORY_URL}:${env.IMAGE_TAG} and updated ${params.HELM_CHART_PATH}/values.yaml on ${params.HELM_REPO_BRANCH}. Argo CD will auto-sync."
+        }
+    }
+}

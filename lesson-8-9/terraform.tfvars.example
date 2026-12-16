@@ -1,0 +1,14 @@
+# Скопіюйте у terraform.tfvars і заповніть реальними значеннями.
+# НЕ додавайте terraform.tfvars у Git (вже в .gitignore).
+
+jenkins_admin_password = "change-me-strong-password"
+
+# Репозиторій з Helm-чартом django-app, який відстежує Argo CD і в який
+# Jenkins-пайплайн пушить оновлений values.yaml з новим тегом образу.
+helm_chart_repo_url      = "https://github.com/<user>/goit-devops.git"
+helm_chart_repo_branch   = "main"
+helm_chart_path          = "lesson-8-9/charts/django-app"
+
+# Заповніть лише для приватного репозиторію.
+helm_chart_repo_username = ""
+helm_chart_repo_token    = ""
