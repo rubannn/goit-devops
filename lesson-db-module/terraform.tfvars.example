@@ -1,0 +1,24 @@
+# Plain RDS (PostgreSQL) example
+vpc_id     = "vpc-xxxxxxxx"
+subnet_ids = ["subnet-aaaaaaaa", "subnet-bbbbbbbb"]
+
+use_aurora              = false
+engine                  = "postgres"
+engine_version          = "15.4"
+parameter_group_family  = "postgres15"
+instance_class          = "db.t3.medium"
+multi_az                = false
+
+db_name         = "appdb"
+master_username = "dbadmin"
+master_password = "ChangeMe123!" # better: pass via TF_VAR_master_password or a secrets manager
+
+allowed_cidr_blocks        = ["10.0.0.0/16"]
+allowed_security_group_ids = []
+
+# --- Aurora (PostgreSQL) example ---
+# use_aurora             = true
+# engine                 = "aurora-postgresql"
+# engine_version         = "15.4"
+# parameter_group_family = "aurora-postgresql15"
+# aurora_instance_count  = 2
