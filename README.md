@@ -9,3 +9,5 @@
 ДЗ 4: [lesson-7 branch](https://github.com/rubannn/goit-devops/tree/lesson-7)
 
 ДЗ 5: [lesson-8-9 branch](https://github.com/rubannn/goit-devops/tree/lesson-8-9)
+
+ДЗ 6: [lesson-db-module](https://github.com/rubannn/goit-devops/tree/lesson-db-module)
