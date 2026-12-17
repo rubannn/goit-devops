@@ -48,12 +48,12 @@ spec:
         string(name: 'APP_CONTEXT_DIR', defaultValue: 'lesson-4', description: 'Subdirectory of APP_REPO_URL that contains the Dockerfile')
         string(name: 'HELM_REPO_URL', defaultValue: 'https://github.com/<user>/goit-devops.git', description: 'Repo with the django-app Helm chart that Argo CD watches')
         string(name: 'HELM_REPO_BRANCH', defaultValue: 'main', description: 'Branch Argo CD tracks')
-        string(name: 'HELM_CHART_PATH', defaultValue: 'lesson-8-9/charts/django-app', description: 'Path to values.yaml inside HELM_REPO_URL')
+        string(name: 'HELM_CHART_PATH', defaultValue: 'lesson-db-module/charts/django-app', description: 'Path to values.yaml inside HELM_REPO_URL')
     }
 
     environment {
         AWS_REGION          = 'us-east-1'
-        ECR_REPOSITORY_URL  = credentials('ecr-repository-url')     // e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/devops-rnn-ecr-lesson8-9
+        ECR_REPOSITORY_URL  = credentials('ecr-repository-url')     // e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/devops-rnn-ecr-lesson-db-module
         GIT_CREDENTIALS_ID  = 'github-credentials'                   // Jenkins "Username with password" / PAT credential
         AWS_CREDENTIALS_ID  = 'aws-ecr-credentials'                  // Jenkins AWS credential (access key + secret)
     }

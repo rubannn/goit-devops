@@ -7,11 +7,11 @@ variable "aws_region" {
 variable "bucket_name" {
   description = "Globally unique name for the Terraform state bucket."
   type        = string
-  default     = "devops-rnn-s3-lesson8-9"
+  default     = "devops-rnn-s3-lesson-db-module"
 }
 
 variable "table_name" {
   description = "DynamoDB table used for Terraform state locking."
   type        = string
-  default     = "devops-rnn-terraform-locks-lesson8-9"
+  default     = "devops-rnn-terraform-locks-lesson-db-module"
 }

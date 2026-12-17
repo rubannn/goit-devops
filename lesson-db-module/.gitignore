@@ -1,6 +1,10 @@
-.terraform/
+**/.terraform/
 *.tfstate
 *.tfstate.*
+*.tfplan
+backend.hcl
 *.tfvars
-!terraform.tfvars.example
+!*.tfvars.example
 crash.log
+charts/**/charts/
+*.tgz
