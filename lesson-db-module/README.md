@@ -81,7 +81,7 @@ cp terraform.tfvars.example terraform.tfvars
   `master_username`, `allowed_cidr_blocks`, `allowed_security_group_ids` — параметри
   бази даних, детально описані нижче.
 
-`terraform.tfvars` потрапляє в `.gitignore` — не комітьте його.
+
 
 ## Застосування Terraform
 
